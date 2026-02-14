@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Rolling Number Stepper</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --container-bg: #F1F0F0;
+            --box-bg: #F1F0F0;
+            --text-color: #535353;
+            --btn-border-white: #ffffff;
+            --slot-height: 260px;
+        }
+        body {
+            background-color: var(--container-bg);
+            margin: 0; display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; font-family: "Inter", sans-serif; overflow: hidden;
+        }
+        @keyframes bubblePop {
+            0% { opacity: 0; transform: scale(0); }
+            60% { opacity: 1; transform: scale(1.15); }
+            80% { transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .stepper-wrapper { display: flex; align-items: center; gap: 52px; }
+        .pop-item {
+            opacity: 0;
+            animation: bubblePop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        #decrement { animation-delay: 0.1s; }
+        .number-box { animation-delay: 0.3s; }
+        #increment { animation-delay: 0.5s; }
+        .btn-circle {
+            display: flex; width: 185.25px; height: 185.25px;
+            justify-content: center; align-items: center; background: var(--box-bg);
+            border-radius: 50%; border: 3px solid var(--btn-border-white);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); cursor: pointer;
+            transition: transform 0.1s ease; outline: none;
+        }
+        .btn-circle:active { transform: scale(0.92) !important; }
+        .btn-circle img { width: 78px; height: 78px; user-select: none; }
+        .number-box {
+            position: relative; display: flex; width: 440px; height: var(--slot-height);
+            justify-content: center; align-items: center; background: var(--box-bg);
+            border-radius: 200px; box-shadow: inset 0 14px 10px 0 rgba(0, 0, 0, 0.25);
+            box-sizing: border-box; border: 2.1px solid #fff; overflow: hidden;
+        }
+        .number-box::before, .number-box::after {
+            content: ""; position: absolute; left: 0; right: 0; height: 85px; z-index: 5; pointer-events: none;
+        }
+        .number-box::before { top: 0; background: linear-gradient(to bottom, var(--box-bg) 20%, rgba(241, 240, 240, 0) 100%); }
+        .number-box::after { bottom: 0; background: linear-gradient(to top, var(--box-bg) 20%, rgba(241, 240, 240, 0) 100%); }
+        .digits-container { display: flex; height: 100%; align-items: center; position: relative; z-index: 1; }
+        .slot-viewport { height: var(--slot-height); overflow: hidden; }
+        .slot-strip { display: flex; flex-direction: column; transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .number-text {
+            height: var(--slot-height); min-width: 85px; display: flex;
+            justify-content: center; align-items: center; color: var(--text-color);
+            font-size: 130px; letter-spacing: -2.21px; user-select: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="stepper-wrapper">
+        <button class="btn-circle pop-item" id="decrement">
+            <img src="remove.png" alt="−" />
+        </button>
+        <div class="number-box pop-item">
+            <div class="digits-container" id="digitsContainer"></div>
+        </div>
+        <button class="btn-circle pop-item" id="increment">
+            <img src="add.png" alt="+" />
+        </button>
+    </div>
+    <script>
+        const container = document.getElementById("digitsContainer");
+        const minusBtn = document.getElementById("decrement");
+        const plusBtn = document.getElementById("increment");
+        let currentCount = 26;
+        const slotHeight = 260;
+        function initDigits() {
+            const digits = String(currentCount).split("");
+            container.innerHTML = digits.map((d, i) => `
+                <div class="slot-viewport">
+                    <div class="slot-strip" id="digit-${i}">
+                        <div class="number-text">${d}</div>
+                    </div>
+                </div>
+            `).join("");
+        }
+        function updateStepper(newValue) {
+            if (newValue < 0) return;
+            const oldStr = String(currentCount);
+            const newStr = String(newValue);
+            if (oldStr.length !== newStr.length) {
+                currentCount = newValue;
+                initDigits();
+                return;
+            }
+            for (let i = 0; i < newStr.length; i++) {
+                if (oldStr[i] !== newStr[i]) {
+                    const strip = document.getElementById(`digit-${i}`);
+                    const isIncrement = newValue > currentCount;
+                    if (isIncrement) {
+                        strip.innerHTML = `<div class="number-text">${oldStr[i]}</div><div class="number-text">${newStr[i]}</div>`;
+                        strip.style.transition = "none";
+                        strip.style.transform = `translateY(0)`;
+                        strip.offsetHeight; 
+                        strip.style.transition = "transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)";
+                        strip.style.transform = `translateY(-${slotHeight}px)`;
+                    } else {
+                        strip.innerHTML = `<div class="number-text">${newStr[i]}</div><div class="number-text">${oldStr[i]}</div>`;
+                        strip.style.transition = "none";
+                        strip.style.transform = `translateY(-${slotHeight}px)`;
+                        strip.offsetHeight;
+                        strip.style.transition = "transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)";
+                        strip.style.transform = `translateY(0)`;
+                    }
+                }
+            }
+            currentCount = newValue;
+        }
+        initDigits();
+        plusBtn.addEventListener("click", () => updateStepper(currentCount + 1));
+        minusBtn.addEventListener("click", () => updateStepper(currentCount - 1));
+    </script>
+</body>
+</html>
